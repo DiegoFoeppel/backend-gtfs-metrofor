@@ -12,6 +12,17 @@ Projeto gtfs metrofor. Criar API com os dados das linhas de metrô do Ceará.
 3 - aqui dá uma quebrada maior
 4 - da pra calcular distancia entre a loc e as estações, ou stops
 
+## API para estimar a posição dos trens
+
+- `GET /api/routes/:routeId/trips[?directionId=0]`: viagens de hoje, cada uma com
+  `stopTimes` (`stopId`, `arrival`, `departure`) em ordem. Horários no fuso de Fortaleza.
+- `GET /api/routes`: cada linha traz `stopCount`.
+- `GET /api/stops/:stopId/timetables`: grupos trazem `routeId`; `?routeId=` filtra
+  (útil em paradas compartilhadas, inclusive com `directionId`).
+
+A posição é estimada pela grade programada: não reflete atrasos, e feriados
+(`calendar_dates`) ainda não são considerados.
+
 ## Scripts de dados
 
 ```bash

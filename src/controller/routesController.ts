@@ -1,8 +1,13 @@
 import { db } from "../db/index.js";
 import { routes } from "../db/schema/routes.js";
 import { type Request, type Response } from "express";
-import { sql, eq } from "drizzle-orm";
-import { getDirections, getStops, getTravelTime } from "../db/queries.js";
+import { sql, eq, getTableColumns } from "drizzle-orm";
+import {
+  getDirections,
+  getStops,
+  getTravelTime,
+  getTrips,
+} from "../db/queries.js";
 
 export const getCheck = (req: Request, res: Response) => {
   res.status(200).json({
@@ -12,7 +17,18 @@ export const getCheck = (req: Request, res: Response) => {
 
 export const getRoutes = async (req: Request, res: Response) => {
   try {
-    const routeLines = await db.select().from(routes);
+    const routeLines = await db
+      .select({
+        ...getTableColumns(routes),
+        // nome completo da tabela: o drizzle omite o prefixo e a coluna ficaria ambígua
+        stopCount: sql<number>`(
+          SELECT COUNT(DISTINCT st.stop_id)::int
+          FROM gtfs_metrofor.trips t
+          JOIN gtfs_metrofor.stop_times st ON st.trip_id = t.trip_id
+          WHERE t.route_id = gtfs_metrofor.routes.route_id
+        )`,
+      })
+      .from(routes);
 
     res.status(200).json({
       routes: routeLines,
@@ -130,5 +146,33 @@ export const getRouteTravelTime = async (req: Request, res: Response) => {
   } catch (err) {
     console.error("Get travel time error:", err);
     return res.status(500).json({ error: "Failed to calculate travel time" });
+  }
+};
+
+export const getRouteTrips = async (req: Request, res: Response) => {
+  try {
+    const routeId = String(req.params.routeId);
+    const directionId =
+      req.query.directionId === undefined ? null : Number(req.query.directionId);
+
+    if (directionId !== null && !Number.isInteger(directionId)) {
+      return res.status(400).json({ error: "directionId must be an integer" });
+    }
+
+    const [route] = await db
+      .select({ routeId: routes.routeId })
+      .from(routes)
+      .where(eq(routes.routeId, routeId));
+
+    if (!route) {
+      return res.status(404).json({ error: "Route not found" });
+    }
+
+    const trips = await getTrips(routeId, directionId);
+
+    return res.status(200).json({ routeId, trips });
+  } catch (err) {
+    console.error("Get route trips error:", err);
+    return res.status(500).json({ error: "Failed to fetch route trips" });
   }
 };

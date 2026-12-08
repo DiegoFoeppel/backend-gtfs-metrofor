@@ -35,6 +35,28 @@ describe("GET /api/routes", () => {
   });
 });
 
+describe("GET /api/routes/:routeId/trips", () => {
+  it("devolve as viagens da linha", async () => {
+    mockSelect([route]);
+    const trips = [{ tripId: "1001", directionId: 0, stopTimes: [] }];
+    vi.spyOn(db, "execute").mockResolvedValue({ rows: trips } as never);
+
+    const res = await request(app).get("/api/routes/1/trips");
+
+    expect(res.status).toBe(200);
+    expect(res.body).toEqual({ routeId: "1", trips });
+  });
+
+  it("responde 400 para directionId inválido e 404 para linha inexistente", async () => {
+    mockSelect([]);
+    const execute = vi.spyOn(db, "execute");
+
+    expect((await request(app).get("/api/routes/1/trips?directionId=x")).status).toBe(400);
+    expect((await request(app).get("/api/routes/zzz/trips")).status).toBe(404);
+    expect(execute).not.toHaveBeenCalled();
+  });
+});
+
 describe("GET /api/routes/:routeId/stops", () => {
   it("devolve linha, sentidos e estações (200)", async () => {
     mockSelect([route]);

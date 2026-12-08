@@ -46,6 +46,11 @@ export const getStopTimetables = async (req: Request, res: Response) => {
       return res.status(400).json({ error: "directionId must be an integer" });
     }
 
+    // paradas compartilhadas (ex.: Sobral) atendem mais de uma linha
+    const routeFilter = req.query.routeId
+      ? sql`AND t.route_id = ${String(req.query.routeId)}`
+      : sql``;
+
     const limit = Math.min(Math.max(Number(req.query.next) || 5, 1), 20);
 
     const [stop] = await db.select().from(stops).where(eq(stops.stopId, stopId));
@@ -60,14 +65,16 @@ export const getStopTimetables = async (req: Request, res: Response) => {
     if (direction === null) {
       const result = await db.execute(sql`
         SELECT
+          t.route_id AS "routeId",
           t.direction_id AS "directionId",
           TRIM(t.trip_headsign) AS sentido,
           array_agg(LEFT(st.departure_time, 5) ORDER BY st.departure_time) AS horarios
         FROM gtfs_metrofor.stop_times st
         JOIN gtfs_metrofor.trips t ON t.trip_id = st.trip_id
         WHERE st.stop_id = ${stopId}
-        GROUP BY t.trip_headsign, t.direction_id
-        ORDER BY t.direction_id
+          ${routeFilter}
+        GROUP BY t.route_id, t.trip_headsign, t.direction_id
+        ORDER BY t.route_id, t.direction_id
       `);
       return res.status(200).json({ stop, timetables: result.rows });
     }
@@ -79,6 +86,7 @@ export const getStopTimetables = async (req: Request, res: Response) => {
       JOIN gtfs_metrofor.trips t ON t.trip_id = st.trip_id
       WHERE st.stop_id = ${stopId}
         AND t.direction_id = ${direction}
+        ${routeFilter}
         AND ${minutesOfDay(sql`st.departure_time`)} >= ${nowMinutesFortaleza}
       ORDER BY st.departure_time
       LIMIT ${limit}

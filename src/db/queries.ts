@@ -107,6 +107,39 @@ export const getStops = async (routeId: string, directionId: number) => {
 const secondsOfDay = (column: SQL) =>
   sql`(split_part(${column}, ':', 1)::int * 3600 + split_part(${column}, ':', 2)::int * 60 + split_part(${column}, ':', 3)::int)`;
 
+// viagens de hoje (calendar, fuso de Fortaleza) com o horário em cada parada.
+// calendar_dates (feriados) não é importado, então não entra no filtro.
+export const getTrips = async (routeId: string, directionId: number | null) => {
+  const result = await db.execute(sql`
+    WITH today AS (
+      SELECT (now() AT TIME ZONE 'America/Fortaleza')::date AS day
+    )
+    SELECT
+      t.trip_id AS "tripId",
+      t.direction_id AS "directionId",
+      TRIM(t.trip_headsign) AS headsign,
+      json_agg(
+        json_build_object(
+          'stopId', st.stop_id,
+          'arrival', LEFT(COALESCE(st.arrival_time, st.departure_time), 5),
+          'departure', LEFT(COALESCE(st.departure_time, st.arrival_time), 5)
+        ) ORDER BY st.stop_sequence
+      ) AS "stopTimes"
+    FROM today
+    JOIN gtfs_metrofor.calendar c
+      ON today.day BETWEEN c.start_date AND c.end_date
+     AND (ARRAY[c.monday, c.tuesday, c.wednesday, c.thursday, c.friday, c.saturday, c.sunday])
+         [EXTRACT(ISODOW FROM today.day)::int] = 1
+    JOIN gtfs_metrofor.trips t ON t.service_id = c.service_id
+    JOIN gtfs_metrofor.stop_times st ON st.trip_id = t.trip_id
+    WHERE t.route_id = ${routeId}
+      AND (${directionId}::int IS NULL OR t.direction_id = ${directionId}::int)
+    GROUP BY t.trip_id, t.direction_id, t.trip_headsign
+    ORDER BY t.direction_id, MIN(st.departure_time)
+  `);
+  return result.rows;
+};
+
 // tempo de viagem direto (sem baldeação) entre duas paradas de uma linha:
 // chegada em `to` menos saída de `from`, na mesma viagem, com `to` depois de `from`.
 export const getTravelTime = async (

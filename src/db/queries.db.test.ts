@@ -2,7 +2,9 @@
 // Execute com: npm run test:db
 import { afterAll, describe, expect, it } from "vitest";
 import { db } from "./index.js";
-import { getDirections, getStops, getTravelTime } from "./queries.js";
+import request from "supertest";
+import app from "../server.js";
+import { getDirections, getStops, getTravelTime, getTrips } from "./queries.js";
 
 afterAll(async () => {
   await db.$client.end();
@@ -19,6 +21,33 @@ describe("queries (banco real)", () => {
     expect(dir0.map((s) => s.stopId)).toEqual(
       dir1.map((s) => s.stopId).reverse(),
     );
+  });
+
+  it("getTrips devolve as viagens com paradas em ordem de horário", async () => {
+    const trips = await getTrips("1", 0);
+
+    expect(trips.length).toBeGreaterThan(0);
+    for (const trip of trips) {
+      const times = (trip.stopTimes as { departure: string }[]).map((s) => s.departure);
+      expect(times).toEqual([...times].sort());
+    }
+  });
+
+  it("GET /api/routes conta as paradas de cada linha", async () => {
+    const res = await request(app).get("/api/routes");
+    const sul = res.body.routes.find((r: { routeId: string }) => r.routeId === "1");
+
+    expect(sul.stopCount).toBe((await getStops("1", 0)).length);
+  });
+
+  it("timetables identifica a linha e filtra por routeId", async () => {
+    const all = await request(app).get("/api/stops/56/timetables");
+    const one = await request(app).get("/api/stops/56/timetables?routeId=4");
+    const ids = (body: { timetables: { routeId: string }[] }) =>
+      [...new Set(body.timetables.map((t) => t.routeId))];
+
+    expect(ids(all.body)).toEqual(["4", "5"]);
+    expect(ids(one.body)).toEqual(["4"]);
   });
 
   it("getDirections devolve os dois sentidos", async () => {
