@@ -1,0 +1,43 @@
+services:
+  db:
+    image: postgres:17-alpine
+    mem_limit: 512m
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-metrofor}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?defina POSTGRES_PASSWORD no .env}
+      POSTGRES_DB: ${POSTGRES_DB:-metrofor}
+    ports:
+      # só localhost da VPS (acesso admin via túnel SSH). Porta do host configurável
+      # para não conflitar com outro Postgres que já exista na VPS.
+      - "127.0.0.1:${DB_HOST_PORT:-5433}:5432"
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+    logging: &logging
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"
+
+  api:
+    build: .
+    mem_limit: 256m
+    restart: unless-stopped
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      PORT: 3000
+      DATABASE_URL: postgres://${POSTGRES_USER:-metrofor}:${POSTGRES_PASSWORD}@db:5432/${POSTGRES_DB:-metrofor}
+    ports:
+      # só localhost: quem expõe para a internet é o proxy reverso (HTTPS)
+      - "127.0.0.1:${API_HOST_PORT:-3001}:3000"
+    logging: *logging
+
+volumes:
+  pgdata:
