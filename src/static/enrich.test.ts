@@ -55,21 +55,39 @@ describe("applyReference", () => {
     expect(data.stops.map((s) => s.stopName)).toEqual(["Cohab III", "Antônio Vieira", "Aracapé"]); // maiúsculas da referência não viram nome
   });
 
-  it("não troca nomes que realmente diferem (só relata no validate:reference)", () => {
+  it("o nome vem da referência mesmo quando o feed tem erro de grafia", () => {
     const data = cityData("sobral", { "5": [stop("1", "Boulevar Do Arco", -3.0, -40.0)] });
     const { corrections } = applyReference(sobral(data), refs({ "5": [ref("Estação Boulevard do Arco", -3.0001, -40.0)] }));
-    expect(data.stops[0].stopName).toBe("Boulevar Do Arco");
-    expect(corrections[0]).toMatchObject({ by: "similar", renamed: false });
+    expect(data.stops[0].stopName).toBe("Boulevard do Arco");
+    expect(corrections[0]).toMatchObject({ by: "similar", renamed: true });
+  });
+
+  it("Fortaleza: converte MAIÚSCULAS para Título, com de/da/do em minúscula e acentos", () => {
+    const data = cityData("sobral", { "4": [stop("1", "Sao Joao Do Tauape", -3.0, -40.0), stop("2", "Raquel De Queiroz", -3.01, -40.0)] });
+    applyReference(sobral(data), refs({ "4": [ref("SÃO JOÃO DO TAUAPE", -3.0, -40.0), ref("RACHEL DE QUEIROZ", -3.01, -40.0)] }));
+    expect(data.stops.map((s) => s.stopName)).toEqual(["São João do Tauape", "Rachel de Queiroz"]);
+  });
+
+  it("corrige erros de digitação da própria referência (NAME_OVERRIDES)", () => {
+    const data = cityData("sobral", { "4": [stop("1", "Alto Da Brasilia", -3.0, -40.0), stop("2", "Pontes Vieira", -3.01, -40.0)] });
+    applyReference(sobral(data), refs({ "4": [ref("Estação Alto da Brasil", -3.0, -40.0), ref("PONTES VIERA", -3.01, -40.0)] }));
+    expect(data.stops.map((s) => s.stopName)).toEqual(["Alto da Brasília", "Pontes Vieira"]);
+  });
+
+  it("mantém o sufixo de desambiguação do feed, em maiúsculas", () => {
+    const data = cityData("sobral", { "3": [stop("5", "Parangaba", -3.0, -40.0), stop("31", "Parangaba - Ne", -3.0005, -40.0)] });
+    applyReference(sobral(data), refs({ "3": [ref("PARANGABA", -3.0, -40.0), ref("PARANGABA", -3.0005, -40.0)] }));
+    expect(data.stops.map((s) => s.stopName).sort()).toEqual(["Parangaba", "Parangaba - NE"]);
   });
 
   it("casamento só por proximidade: aplica até o limite e avisa acima dele", () => {
     const near = cityData("sobral", { "4": [stop("1", "Conjunto Esperança", -3.0, -40.0)] });
     applyReference(sobral(near), refs({ "4": [ref("ESPERANÇA", -3.0016, -40.0)] })); // ~180 m
-    expect(near.stops[0]).toMatchObject({ stopLat: -3.0016, stopName: "Conjunto Esperança" });
+    expect(near.stops[0]).toMatchObject({ stopLat: -3.0016, stopName: "Esperança" });
 
     const far = cityData("sobral", { "4": [stop("1", "Conjunto Esperança", -3.0, -40.0)] });
     const { corrections, issues } = applyReference(sobral(far), refs({ "4": [ref("ESPERANÇA", -3.0 - (NEAREST_MAX_M + 200) / 111000, -40.0)] }));
-    expect(far.stops[0].stopLat).toBe(-3.0);
+    expect(far.stops[0]).toMatchObject({ stopLat: -3.0, stopName: "Conjunto Esperança" });
     expect(corrections).toEqual([]);
     expect(issues[0].message).toContain("só por proximidade");
   });

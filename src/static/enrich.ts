@@ -4,9 +4,10 @@
 // Regras (por rota, parada do feed ↔ estação da referência, casadas como em compareStations):
 // - coordenada: vem da referência (os pontos oficiais ficam sobre o traçado). Se o casamento foi
 //   só pela "mais próxima", só aplica até NEAREST_MAX_M, para não mover uma parada pela estação errada;
-// - nome: só a CAPITALIZAÇÃO/acentos, e só quando o nome é o mesmo depois de normalizar e a referência
-//   está em caixa mista ("Cohab Iii" → "Cohab III"). Nomes que realmente diferem ("Boulevar" x
-//   "Boulevard") ficam como no feed e aparecem no relatório do validate:reference;
+// - nome: vem da referência (grafia do site; o feed tem erros como "Boulevar", "Raquel", "Cohab Iii").
+//   Fortaleza vem em MAIÚSCULAS e é convertida para Título (de/da/do em minúscula). O sufixo de
+//   desambiguação do feed ("Parangaba - Ne") é mantido, em maiúsculas. NAME_OVERRIDES corrige
+//   erros da própria referência, conferidos no site oficial;
 // - parada usada por mais de uma rota: vale a primeira correção; uma segunda, diferente, é registrada.
 import {
   cleanStationName,
@@ -19,6 +20,33 @@ import type { City, StaticCityData, StaticRoute, StaticStop } from "./types.js";
 
 /** Até onde (m) uma parada casada só por proximidade pode ser movida. */
 export const NEAREST_MAX_M = 300;
+
+/** Erros de digitação da referência (chave: nome normalizado dela) → nome certo. */
+export const NAME_OVERRIDES: Record<string, string> = {
+  "alto da brasil": "Alto da Brasília", // site oficial: https://www.ce.gov.br/metrofor/vlt-sobral/
+  "pontes viera": "Pontes Vieira", // Av. Pontes Vieira; não consta no site oficial
+};
+
+const LOWER_WORDS = new Set(["de", "da", "do", "das", "dos", "e"]);
+
+/** "SÃO JOÃO DO TAUAPE" → "São João do Tauape"; nomes que já estão em caixa mista ficam como estão. */
+export function toDisplayName(name: string): string {
+  const cleaned = cleanStationName(name);
+  const override = NAME_OVERRIDES[normalizeName(cleaned)];
+  if (override) return override;
+  if (cleaned !== cleaned.toUpperCase()) return cleaned;
+  return cleaned
+    .toLocaleLowerCase("pt-BR")
+    .split(" ")
+    .map((w, i) => (i > 0 && LOWER_WORDS.has(w) ? w : w.charAt(0).toLocaleUpperCase("pt-BR") + w.slice(1)))
+    .join(" ");
+}
+
+/** Mantém o sufixo de desambiguação do feed: "Parangaba - Ne" → " - NE". */
+function feedSuffix(stopName: string): string {
+  const i = stopName.indexOf(" - ");
+  return i > -1 ? " - " + stopName.slice(i + 3).toUpperCase() : "";
+}
 
 /** Diferenças que o feed não traz e que estavam corrigidas à mão no banco. */
 export const ROUTE_OVERRIDES: Record<string, Partial<Pick<StaticRoute, "routeType">>> = {
@@ -39,7 +67,6 @@ export type StopCorrection = {
 
 export type EnrichIssue = { city: City; routeId: string; stopId: string; message: string };
 
-const hasLowercase = (s: string) => s !== s.toUpperCase();
 
 export function applyReference(
   cities: Record<City, StaticCityData>,
@@ -76,10 +103,8 @@ export function applyReference(
           continue;
         }
 
-        const cleaned = cleanStationName(m.reference.name);
-        const rename = m.sameName && hasLowercase(cleaned) && normalizeName(cleaned) === normalizeName(stop.stopName);
         const after = {
-          name: rename ? cleaned : stop.stopName,
+          name: toDisplayName(m.reference.name) + feedSuffix(stop.stopName),
           lat: m.reference.lat,
           lon: m.reference.lon,
         };
