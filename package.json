@@ -13,6 +13,7 @@
     "export:sqlite": "tsx src/scripts/export-sqlite.ts",
     "export:static-json": "tsx src/scripts/export-static-json.ts",
     "validate:reference": "tsx src/scripts/validate-reference.ts",
+    "parity": "tsx src/scripts/parity.ts",
     "import:gtfs": "tsx src/scripts/import-gtfs.ts",
     "download:gtfs": "tsx src/scripts/download-gtfs.ts",
     "update:data": "npm run download:gtfs && npm run import:gtfs -- --dir data/gtfs_metrofor && npm run export:sqlite",

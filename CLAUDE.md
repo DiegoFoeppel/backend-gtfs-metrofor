@@ -20,6 +20,7 @@ npm run import:gtfs -- --dir data/gtfs_metrofor [--dry-run]
 npm run export:sqlite -- --out ../metrofor-gtfs/assets/metrofor.db
 npm run export:static-json   # feed .txt -> ../frontend-gtfs-metrofor/public/data/*.json (no database)
 npm run validate:reference   # compares feed stops with data/reference/*.geojson (report only; --strict exits 1 on divergence)
+npm run parity               # SQL x static-mode parity: throwaway DB + API on :3002 + frontend `test:parity`; cleans up after (needs a local Postgres in DATABASE_URL)
 npm run update:data          # download + import + export to dist/metrofor.db
 ```
 
