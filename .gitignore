@@ -10,6 +10,8 @@ lerna-debug.log*
 src/merger.py
 
 .env
+.env.*
+!.env.example
 node_modules
 dist
 dist-ssr
@@ -26,4 +28,6 @@ dist-ssr
 *.sln
 *.sw?
 
-data
+# feed GTFS baixado fica fora do git; a referência (GeoJSON do Metrofor) é versionada
+data/*
+!data/reference/
