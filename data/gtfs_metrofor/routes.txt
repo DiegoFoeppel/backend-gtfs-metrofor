@@ -1,0 +1,8 @@
+route_id,route_short_name,route_long_name,route_desc,route_type,route_url,route_color,route_text_color,agency_id
+3,,Linha Nordeste,Parangaba - Mucuripe,0,https://www.ce.gov.br/metrofor/linhanordeste/,5b54a4,FFFFFF,1
+2,,Linha Oeste,Caucaia - Fortaleza,0,https://www.ce.gov.br/metrofor/linha-oeste/,a6ce39,FFFFFF,1
+1,,Linha Sul,Pacatuba/Maracanaú - Fortaleza,0,https://www.ce.gov.br/metrofor/linha-sul-5/,ed1c24,FFFFFF,1
+7,,Vlt Aeroporto,Expedicionários - Aeroporto,0,https://www.ce.gov.br/metrofor/,5b54a4,FFFFFF,1
+6,,Vlt Cariri,Fátima - Crato,0,https://www.ce.gov.br/metrofor/vlt-cariri/,039d56,FFFFFF,1
+4,,Vlt Sobral - Linha Norte,Novo Recanto - Cohab III,0,https://www.ce.gov.br/metrofor/vlt-sobral/,547fc0,FFFFFF,1
+5,,Vlt Sobral - Linha Sul,Sumaré - Cohab II,0,https://www.ce.gov.br/metrofor/vlt-sobral/,db4535,FFFFFF,1

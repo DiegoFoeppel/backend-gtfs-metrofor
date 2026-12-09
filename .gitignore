@@ -28,6 +28,8 @@ dist-ssr
 *.sln
 *.sw?
 
-# feed GTFS baixado fica fora do git; a referência (GeoJSON do Metrofor) é versionada
+# data/: o feed GTFS (~200 kB) e a referência (GeoJSON do Metrofor) são versionados, para o JSON
+# estático ser reproduzível e dar para automatizar; outros arquivos soltos em data/ ficam de fora
 data/*
+!data/gtfs_metrofor/
 !data/reference/

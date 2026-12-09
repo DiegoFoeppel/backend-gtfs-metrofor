@@ -15,7 +15,7 @@ npm run test:db              # all tests, including *.db.test.ts against DATABAS
 npx vitest run src/controller/stopsController.test.ts -t "404"   # single file / test
 npx cross-env RUN_DB_TESTS=1 vitest run src/db/queries.db.test.ts # single database test
 
-npm run download:gtfs        # feed zip -> data/gtfs_metrofor/ (data/ is gitignored)
+npm run download:gtfs        # feed zip -> data/gtfs_metrofor/ (the feed is versioned, ~200 kB; commit the diff after a download)
 npm run import:gtfs -- --dir data/gtfs_metrofor [--dry-run]
 npm run export:sqlite -- --out ../metrofor-gtfs/assets/metrofor.db
 npm run export:static-json   # feed .txt + data/reference -> ../frontend-gtfs-metrofor/public/data/*.json (no database; --no-reference for the raw feed)

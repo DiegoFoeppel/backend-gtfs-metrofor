@@ -1,0 +1,2 @@
+feed_publisher_name,feed_publisher_url,feed_contact_email,feed_contact_url,feed_lang,feed_start_date,feed_end_date,feed_version
+METROFOR,http://www.metrofor.ce.gov.br,ouvidoria.geral@cge.ce.gov.br,https://cearatransparente.ce.gov.br/portal-da-transparencia/ouvidoria?locale=pt-BR,PT,20260101,20271231,1.0
