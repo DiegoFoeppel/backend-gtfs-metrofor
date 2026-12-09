@@ -18,6 +18,7 @@ npx cross-env RUN_DB_TESTS=1 vitest run src/db/queries.db.test.ts # single datab
 npm run download:gtfs        # feed zip -> data/gtfs_metrofor/ (data/ is gitignored)
 npm run import:gtfs -- --dir data/gtfs_metrofor [--dry-run]
 npm run export:sqlite -- --out ../metrofor-gtfs/assets/metrofor.db
+npm run export:static-json   # feed .txt -> ../frontend-gtfs-metrofor/public/data/*.json (no database)
 npm run update:data          # download + import + export to dist/metrofor.db
 ```
 
@@ -33,6 +34,7 @@ npm run update:data          # download + import + export to dist/metrofor.db
 - `src/server.ts` builds the app (imported by tests); `src/index.ts` only listens.
 - **Import** replaces `calendar`, `stops`, `trips` and `stop_times`, and upserts `routes` keeping `city_id`, which GTFS does not provide. It runs in one transaction and expects the tables to exist. `cities` is not imported.
 - `merge-feeds.ts` (metrofor + etufor + arce) is a side script; the current data flow is Metrofor only.
+- **Static mode:** `src/static/` builds one JSON per city straight from the GTFS `.txt` files (no Postgres) for the frontend's static data source. `types.ts` and `validate.ts` are copies of the frontend's `src/static/`; keep them in sync and bump `STATIC_SCHEMA_VERSION` when the format changes. The route → city map (`ROUTE_CITY`) lives in `src/static/build.ts` because GTFS has no city. Plan and contract: `frontend-gtfs-metrofor/docs/static-mode.md`. Reference GeoJSON from the Metrofor site is in `data/reference/`.
 
 ## Things that are easy to get wrong
 
