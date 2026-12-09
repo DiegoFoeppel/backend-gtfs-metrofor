@@ -48,3 +48,22 @@ mantendo o `city_id` (o GTFS não traz cidade). Tudo roda em uma transação.
 npm test          # unitários (banco mockado)
 npm run test:db   # integração contra o Postgres real do .env
 ```
+
+## Docker (VPS)
+
+```bash
+cp .env.example .env && nano .env     # defina POSTGRES_PASSWORD
+docker compose up -d --build          # Postgres + API em 127.0.0.1:3001
+docker compose logs -f api
+docker compose down                   # mantém os dados (volume pgdata)
+docker compose down -v                # apaga o banco
+```
+
+Dados (1ª vez e a cada atualização do feed), do PC via túnel SSH:
+
+```powershell
+ssh -L 5433:127.0.0.1:5433 usuario@vps          # deixe aberto
+$env:DATABASE_URL="postgres://metrofor:SENHA@localhost:5433/metrofor"
+npx drizzle-kit push --config src/drizzle.config.ts
+npm run import:gtfs -- --dir data/gtfs_metrofor
+```
