@@ -12,6 +12,8 @@ import {
   type StaticStopTime,
   type StaticTrip,
 } from "./types.js";
+import { applyReference, ROUTE_OVERRIDES, type EnrichIssue, type StopCorrection } from "./enrich.js";
+import type { CityReference } from "./reference.js";
 import { validateStaticCityData } from "./validate.js";
 
 type Row = Record<string, string>;
@@ -57,7 +59,23 @@ function read(dir: string, file: string): Row[] {
   return readCsv(p);
 }
 
-export function buildStaticCities(dir: string): Record<City, StaticCityData> {
+export type BuildOptions = {
+  /** referências (data/reference) usadas para corrigir nome e posição das paradas; sem elas sai o feed puro */
+  references?: Partial<Record<City, CityReference>>;
+};
+
+export type BuildResult = {
+  cities: Record<City, StaticCityData>;
+  corrections: StopCorrection[];
+  issues: EnrichIssue[];
+};
+
+export function buildStaticCities(dir: string, options: BuildOptions = {}): Record<City, StaticCityData> {
+  return buildStaticCitiesDetailed(dir, options).cities;
+}
+
+/** Igual a buildStaticCities, mas também devolve o que a referência corrigiu. */
+export function buildStaticCitiesDetailed(dir: string, options: BuildOptions = {}): BuildResult {
   const routesRows = read(dir, "routes.txt");
   const stopsRows = read(dir, "stops.txt");
   const tripsRows = read(dir, "trips.txt");
@@ -154,7 +172,7 @@ export function buildStaticCities(dir: string): Record<City, StaticCityData> {
         routeShortName: orNull(r.route_short_name),
         routeLongName: r.route_long_name ?? "",
         routeDesc: r.route_desc ?? "",
-        routeType: Number(r.route_type),
+        routeType: ROUTE_OVERRIDES[r.route_id]?.routeType ?? Number(r.route_type),
         routeUrl: r.route_url ?? "",
         routeColor: r.route_color ?? "",
         routeTextColor: r.route_text_color ?? "",
@@ -173,13 +191,23 @@ export function buildStaticCities(dir: string): Record<City, StaticCityData> {
       stops,
       trips,
     };
+    result[city] = data;
+  }
+
+  const { corrections, issues } = options.references
+    ? applyReference(result, options.references)
+    : { corrections: [], issues: [] };
+
+  for (const city of CITIES) {
+    const data = result[city];
+    // nomes corrigidos mudam a ordem alfabética
+    data.stops.sort((a, b) => a.stopName.localeCompare(b.stopName, "pt-BR") || a.stopId.localeCompare(b.stopId));
     const errors = validateStaticCityData(data);
     if (errors.length) {
       throw new Error(`JSON de ${city} inválido:\n- ${errors.slice(0, 20).join("\n- ")}`);
     }
-    result[city] = data;
   }
-  return result;
+  return { cities: result, corrections, issues };
 }
 
 /**
@@ -195,8 +223,8 @@ export function formatStaticJson(data: StaticCityData): string {
   return `{\n${parts.join(",\n")}\n}\n`;
 }
 
-export function writeStaticCities(dir: string, outDir: string) {
-  const cities = buildStaticCities(dir);
+export function writeStaticCities(dir: string, outDir: string, options: BuildOptions = {}) {
+  const { cities, corrections, issues } = buildStaticCitiesDetailed(dir, options);
   fs.mkdirSync(outDir, { recursive: true });
   const written: { file: string; bytes: number }[] = [];
   for (const city of CITIES) {
@@ -205,5 +233,5 @@ export function writeStaticCities(dir: string, outDir: string) {
     fs.writeFileSync(file, text);
     written.push({ file, bytes: Buffer.byteLength(text) });
   }
-  return written;
+  return { written, corrections, issues };
 }

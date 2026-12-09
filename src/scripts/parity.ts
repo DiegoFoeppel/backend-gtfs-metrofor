@@ -5,7 +5,8 @@
 // frontend contra ela. No fim apaga o banco. Assim API e JSON saem do MESMO feed e só a
 // lógica (SQL x TS) é comparada, sem ruído de correções manuais ou de um banco desatualizado.
 //
-// Uso: npm run parity [-- --dir data/gtfs_metrofor] [--frontend ../frontend-gtfs-metrofor] [--port 3002] [--serve]
+// O banco recebe as mesmas correções do gerador (referência em data/reference + overrides de rota).
+// Uso: npm run parity [-- --dir data/gtfs_metrofor] [--ref data/reference] [--frontend ../frontend-gtfs-metrofor] [--port 3002] [--serve]
 //   --serve: só sobe a API (Ctrl+C encerra e apaga o banco), sem rodar os testes.
 import "dotenv/config";
 import { spawn } from "node:child_process";
@@ -13,7 +14,8 @@ import path from "node:path";
 import { pathToFileURL } from "node:url";
 import pg from "pg";
 import { importGtfs } from "./import-gtfs.js";
-import { CITY_ID, ROUTE_CITY } from "../static/build.js";
+import { buildStaticCitiesDetailed, CITY_ID, ROUTE_CITY } from "../static/build.js";
+import { loadReferences } from "../static/reference.js";
 
 const TMP_DB = "gtfs_parity_tmp";
 const SCHEMA = "gtfs_metrofor"; // as consultas da API usam este nome fixo
@@ -40,7 +42,7 @@ export function withDatabase(url: string, database: string): string {
   return u.toString();
 }
 
-async function setUpDatabase(baseUrl: string, dir: string) {
+async function setUpDatabase(baseUrl: string, dir: string, refDir: string) {
   if (new URL(baseUrl).pathname.slice(1) === TMP_DB) {
     throw new Error(`DATABASE_URL já aponta para ${TMP_DB}; use o URL do seu banco normal.`);
   }
@@ -61,6 +63,19 @@ async function setUpDatabase(baseUrl: string, dir: string) {
     // GTFS não traz a cidade: mesmo mapa que o gerador dos JSON usa
     for (const [routeId, city] of Object.entries(ROUTE_CITY)) {
       await client.query(`UPDATE ${SCHEMA}.routes SET city_id = $1 WHERE route_id = $2`, [CITY_ID[city], routeId]);
+    }
+    // mesmas correções que o gerador aplica (referência + overrides): API e JSON saem dos mesmos dados
+    const { cities } = buildStaticCitiesDetailed(dir, { references: loadReferences(refDir) });
+    for (const data of Object.values(cities)) {
+      for (const s of data.stops) {
+        await client.query(
+          `UPDATE ${SCHEMA}.stops SET stop_name = $1, stop_lat = $2, stop_lon = $3 WHERE stop_id = $4`,
+          [s.stopName, s.stopLat, s.stopLon, s.stopId],
+        );
+      }
+      for (const r of data.routes) {
+        await client.query(`UPDATE ${SCHEMA}.routes SET route_type = $1 WHERE route_id = $2`, [r.routeType, r.routeId]);
+      }
     }
     console.log("Banco descartável pronto:", JSON.stringify(result));
   } finally {
@@ -83,6 +98,7 @@ if (import.meta.url === pathToFileURL(process.argv[1] ?? "").href) {
   const baseUrl = process.env.DATABASE_URL;
   if (!baseUrl) throw new Error("DATABASE_URL ausente (.env)");
   const dir = path.resolve(arg("dir", "data/gtfs_metrofor"));
+  const refDir = path.resolve(arg("ref", "data/reference"));
   const frontend = path.resolve(arg("frontend", "../frontend-gtfs-metrofor"));
   const port = Number(arg("port", "3002"));
   const serveOnly = process.argv.includes("--serve");
@@ -99,7 +115,7 @@ if (import.meta.url === pathToFileURL(process.argv[1] ?? "").href) {
   process.once("SIGINT", () => cleanup().finally(() => process.exit(130)));
 
   try {
-    await setUpDatabase(baseUrl, dir);
+    await setUpDatabase(baseUrl, dir, refDir);
 
     // a API lê DATABASE_URL ao ser importada: só importar DEPOIS de apontar para o banco descartável
     process.env.DATABASE_URL = withDatabase(baseUrl, TMP_DB);
