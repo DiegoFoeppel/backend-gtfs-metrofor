@@ -5,7 +5,7 @@
 
 export const STATIC_SCHEMA_VERSION = 1;
 
-export type City = "fortaleza" | "sobral" | "cariri";
+export type City = "fortaleza" | "sobral" | "cariri" | "recife";
 
 export type StaticRoute = {
   routeId: string;

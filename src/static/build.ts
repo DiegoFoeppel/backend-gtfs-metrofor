@@ -12,7 +12,7 @@ import {
   type StaticStopTime,
   type StaticTrip,
 } from "./types.js";
-import { CITIES, CITY_DEFINITIONS, ROUTE_CITY } from "./cities.js";
+import { CITY_DEFINITIONS, ROUTE_CITY, citiesOfFeed, type FeedName } from "./cities.js";
 import { applyReference, ROUTE_OVERRIDES, type EnrichIssue, type StopCorrection } from "./enrich.js";
 import type { CityReference } from "./reference.js";
 import { validateStaticCityData } from "./validate.js";
@@ -38,11 +38,14 @@ function read(dir: string, file: string): Row[] {
 }
 
 export type BuildOptions = {
+  /** feed lido em `dir`; só as cidades dele são geradas (padrão: metrofor) */
+  feed?: FeedName;
   /** referências (data/reference) usadas para corrigir nome e posição das paradas; sem elas sai o feed puro */
   references?: Partial<Record<City, CityReference>>;
 };
 
 export type BuildResult = {
+  /** só as cidades do feed pedido */
   cities: Record<City, StaticCityData>;
   corrections: StopCorrection[];
   issues: EnrichIssue[];
@@ -54,6 +57,7 @@ export function buildStaticCities(dir: string, options: BuildOptions = {}): Reco
 
 /** Igual a buildStaticCities, mas também devolve o que a referência corrigiu. */
 export function buildStaticCitiesDetailed(dir: string, options: BuildOptions = {}): BuildResult {
+  const cityList = citiesOfFeed(options.feed ?? "metrofor");
   const routesRows = read(dir, "routes.txt");
   const stopsRows = read(dir, "stops.txt");
   const tripsRows = read(dir, "trips.txt");
@@ -115,10 +119,10 @@ export function buildStaticCitiesDetailed(dir: string, options: BuildOptions = {
     timesByTrip.set(r.trip_id, list);
   }
 
-  const tripsByCity = new Map<City, StaticTrip[]>(CITIES.map((c) => [c, []]));
+  const tripsByCity = new Map<City, StaticTrip[]>(cityList.map((c) => [c, []]));
   for (const t of tripsRows) {
     const city = ROUTE_CITY[t.route_id];
-    if (!city) throw new Error(`Rota ${t.route_id} (viagem ${t.trip_id}) sem cidade em static/cities.ts`);
+    if (!city || !tripsByCity.has(city)) throw new Error(`Rota ${t.route_id} (viagem ${t.trip_id}) sem cidade em static/cities.ts`);
     const times = timesByTrip.get(t.trip_id);
     if (!times) throw new Error(`Viagem ${t.trip_id} sem stop_times`);
     times.sort((a, b) => a.seq - b.seq);
@@ -133,12 +137,14 @@ export function buildStaticCitiesDetailed(dir: string, options: BuildOptions = {
   }
 
   const result = {} as Record<City, StaticCityData>;
-  for (const city of CITIES) {
+  for (const city of cityList) {
     const trips = tripsByCity.get(city)!;
 
     const usedStopIds = new Set(trips.flatMap((t) => t.stopTimes.map((s) => s[0])));
+    const rename = CITY_DEFINITIONS[city].stopName;
     const stops = [...usedStopIds]
       .map((id) => stopsById.get(id)!)
+      .map((s) => (rename ? { ...s, stopName: rename(s.stopName) } : s))
       .sort((a, b) => a.stopName.localeCompare(b.stopName, "pt-BR") || a.stopId.localeCompare(b.stopId));
 
     const routes: StaticRoute[] = routesRows
@@ -148,12 +154,12 @@ export function buildStaticCitiesDetailed(dir: string, options: BuildOptions = {
         agencyId: r.agency_id ?? "",
         cityId: CITY_DEFINITIONS[city].cityId,
         routeShortName: orNull(r.route_short_name),
-        routeLongName: r.route_long_name ?? "",
-        routeDesc: r.route_desc ?? "",
+        routeLongName: ROUTE_OVERRIDES[r.route_id]?.routeLongName ?? r.route_long_name ?? "",
+        routeDesc: ROUTE_OVERRIDES[r.route_id]?.routeDesc ?? r.route_desc ?? "",
         routeType: ROUTE_OVERRIDES[r.route_id]?.routeType ?? Number(r.route_type),
         routeUrl: r.route_url ?? "",
-        routeColor: r.route_color ?? "",
-        routeTextColor: r.route_text_color ?? "",
+        routeColor: ROUTE_OVERRIDES[r.route_id]?.routeColor ?? r.route_color ?? "",
+        routeTextColor: ROUTE_OVERRIDES[r.route_id]?.routeTextColor ?? r.route_text_color ?? "",
         stopCount: new Set(
           trips.filter((t) => t.routeId === r.route_id).flatMap((t) => t.stopTimes.map((s) => s[0])),
         ).size,
@@ -176,7 +182,7 @@ export function buildStaticCitiesDetailed(dir: string, options: BuildOptions = {
     ? applyReference(result, options.references)
     : { corrections: [], issues: [] };
 
-  for (const city of CITIES) {
+  for (const city of cityList) {
     const data = result[city];
     // nomes corrigidos mudam a ordem alfabética
     data.stops.sort((a, b) => a.stopName.localeCompare(b.stopName, "pt-BR") || a.stopId.localeCompare(b.stopId));
@@ -205,11 +211,12 @@ export function writeStaticCities(dir: string, outDir: string, options: BuildOpt
   const { cities, corrections, issues } = buildStaticCitiesDetailed(dir, options);
   fs.mkdirSync(outDir, { recursive: true });
   const written: { file: string; bytes: number }[] = [];
-  for (const city of CITIES) {
+  const built = citiesOfFeed(options.feed ?? "metrofor");
+  for (const city of built) {
     const file = path.join(outDir, `${city}.json`);
     const text = formatStaticJson(cities[city]);
     fs.writeFileSync(file, text);
     written.push({ file, bytes: Buffer.byteLength(text) });
   }
-  return { written, corrections, issues };
+  return { written, corrections, issues, cities: built.map((c) => cities[c]) };
 }

@@ -221,7 +221,7 @@ describe("loadReferences", () => {
 describe("compareAll / formatReport", () => {
   it("monta o relatório por rota e conta os problemas", () => {
     const data = city([stop("1", "Junco", -3.0, -40.0), stop("2", "Cohab Iii", -3.01, -40.0)]);
-    const cities = { sobral: data, fortaleza: { ...data, city: "fortaleza" }, cariri: { ...data, city: "cariri" } } as unknown as Record<"fortaleza" | "sobral" | "cariri", StaticCityData>;
+    const cities = { sobral: data, fortaleza: { ...data, city: "fortaleza" }, cariri: { ...data, city: "cariri" } } as unknown as Parameters<typeof compareAll>[0];
     const references = {
       sobral: {
         stations: new Map([["4", [ref("Estação Junco", -3.0, -40.0), ref("Estação Cohab III", -3.2, -40.0)]]]),

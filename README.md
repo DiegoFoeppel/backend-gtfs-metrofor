@@ -69,3 +69,12 @@ $env:DATABASE_URL="postgres://metrofor:SENHA@localhost:5433/metrofor"
 npx drizzle-kit push --config src/drizzle.config.ts
 npm run import:gtfs -- --dir data/gtfs_metrofor
 ```
+
+## Recife (só no modo estático)
+
+O recorte de metrô e VLT da CBTU fica em `data/gtfs_recife/`. Para atualizar a partir do feed completo do Grande Recife:
+
+```bash
+npm run cut:gtfs-recife -- --in <pasta do feed completo>
+npm run export:static-json
+```

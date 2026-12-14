@@ -1,0 +1,6 @@
+route_id,agency_id,route_short_name,route_long_name,route_type,route_url
+METRO_CENTRO1,metrorec,Centro 1,Recife - Camaragibe,1,
+METRO_CENTRO2,metrorec,Centro 2,Recife - Jaboatão,1,
+METRO_SUL,metrorec,Sul,Recife - Cajueiro Seco,1,
+VLT_CABO,metrorec,VLT Cabo,Cabo de Santo Agostinho - Cajueiro Seco,0,
+VLT_CURADO,metrorec,VLT Curado,Curado - Cajueiro Seco,0,

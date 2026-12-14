@@ -1,0 +1,2 @@
+agency_id,agency_name,agency_url,agency_timezone,agency_lang,agency_phone,agency_fare_url,agency_email
+metrorec,CBTU - Metrô do Recife (Metrorec),https://www.gov.br/cbtu/pt-br,America/Recife,pt,0800 281 1912,https://www.gov.br/cbtu/pt-br/servicos/cbtu-recife/horarios-e-linhas,ouvidoria-ac@cbtu.gov.br

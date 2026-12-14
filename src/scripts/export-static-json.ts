@@ -1,12 +1,17 @@
-// Gera os JSON do modo estático (um por cidade) a partir do feed GTFS em disco.
-// Uso: npm run export:static-json -- [--dir data/gtfs_metrofor] [--out ../frontend-gtfs-metrofor/public/data]
-//                                    [--ref data/reference] [--no-reference]
-// Não usa banco. Por padrão corrige nome e posição das paradas com os GeoJSON de referência
-// (ver src/static/enrich.ts); --no-reference gera o feed puro. Formato em src/static/types.ts.
+// Gera os JSON do modo estático (um por cidade) a partir dos feeds GTFS em disco.
+// Uso: npm run export:static-json -- [--out ../frontend-gtfs-metrofor/public/data]
+//        [--lines ../frontend-gtfs-metrofor/src/data] [--ref data/reference] [--no-reference]
+// Não usa banco. Cada feed (e suas cidades) está em src/static/cities.ts. Por padrão corrige nome
+// e posição das paradas com os GeoJSON de referência (ver src/static/enrich.ts); --no-reference
+// gera o feed puro. Feeds com shapes.txt geram também o traçado das linhas (--lines).
+// Formato em src/static/types.ts.
+import fs from "node:fs";
 import path from "node:path";
 import { pathToFileURL } from "node:url";
 import { writeStaticCities } from "../static/build.js";
+import { FEEDS, type FeedName } from "../static/cities.js";
 import { loadReferences } from "../static/reference.js";
+import { writeLines } from "../static/shapes.js";
 
 function arg(name: string, fallback: string) {
   const i = process.argv.indexOf(`--${name}`);
@@ -15,23 +20,29 @@ function arg(name: string, fallback: string) {
 
 // só roda quando chamado direto (não ao importar nos testes)
 if (import.meta.url === pathToFileURL(process.argv[1] ?? "").href) {
-  const dir = path.resolve(arg("dir", "data/gtfs_metrofor"));
   const out = path.resolve(arg("out", "../frontend-gtfs-metrofor/public/data"));
+  const linesOut = path.resolve(arg("lines", "../frontend-gtfs-metrofor/src/data"));
   const ref = path.resolve(arg("ref", "data/reference"));
   const raw = process.argv.includes("--no-reference");
+  const references = raw ? undefined : loadReferences(ref);
 
-  const { written, corrections, issues } = writeStaticCities(dir, out, {
-    references: raw ? undefined : loadReferences(ref),
-  });
-  console.log(`Gerado a partir de ${dir} -> ${out}${raw ? " (feed puro, sem referência)" : ""}`);
-  console.table(written.map((w) => ({ arquivo: path.basename(w.file), kB: +(w.bytes / 1024).toFixed(1) })));
+  for (const feed of Object.keys(FEEDS) as FeedName[]) {
+    const dir = path.resolve(FEEDS[feed]);
+    const { written, corrections, issues, cities } = writeStaticCities(dir, out, { feed, references });
+    if (fs.existsSync(path.join(dir, "shapes.txt"))) {
+      fs.mkdirSync(linesOut, { recursive: true });
+      for (const data of cities) written.push(writeLines(dir, data, linesOut));
+    }
+    console.log(`\nGerado a partir de ${dir}${raw ? " (feed puro, sem referência)" : ""}`);
+    console.table(written.map((w) => ({ arquivo: path.basename(w.file), kB: +(w.bytes / 1024).toFixed(1) })));
 
-  if (!raw) {
-    const relevant = corrections.filter((c) => c.renamed || c.movedM > 25);
-    console.log(`\nReferência: ${corrections.length} paradas ajustadas (${relevant.length} com mudança de nome ou de mais de 25 m):`);
-    for (const c of relevant) {
-      const name = c.renamed ? `"${c.before.name}" -> "${c.after.name}"` : `"${c.after.name}"`;
-      console.log(`  [${c.city}] parada ${c.stopId} ${name}  movida ${Math.round(c.movedM)} m (casou por ${c.by})`);
+    if (corrections.length) {
+      const relevant = corrections.filter((c) => c.renamed || c.movedM > 25);
+      console.log(`Referência: ${corrections.length} paradas ajustadas (${relevant.length} com mudança de nome ou de mais de 25 m):`);
+      for (const c of relevant) {
+        const name = c.renamed ? `"${c.before.name}" -> "${c.after.name}"` : `"${c.after.name}"`;
+        console.log(`  [${c.city}] parada ${c.stopId} ${name}  movida ${Math.round(c.movedM)} m (casou por ${c.by})`);
+      }
     }
     for (const i of issues) console.log(`  [aviso] [${i.city}] parada ${i.stopId}: ${i.message}`);
   }

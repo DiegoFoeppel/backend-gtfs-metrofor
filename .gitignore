@@ -32,4 +32,6 @@ dist-ssr
 # estático ser reproduzível e dar para automatizar; outros arquivos soltos em data/ ficam de fora
 data/*
 !data/gtfs_metrofor/
+# recorte (só CBTU) do feed do Grande Recife; o feed completo não é versionado
+!data/gtfs_recife/
 !data/reference/

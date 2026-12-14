@@ -49,9 +49,22 @@ function feedSuffix(stopName: string): string {
 }
 
 /** Diferenças que o feed não traz e que estavam corrigidas à mão no banco. */
-export const ROUTE_OVERRIDES: Record<string, Partial<Pick<StaticRoute, "routeType">>> = {
+export const ROUTE_OVERRIDES: Record<
+  string,
+  Partial<Pick<StaticRoute, "routeType" | "routeLongName" | "routeDesc" | "routeColor" | "routeTextColor">>
+> = {
   "1": { routeType: 1 }, // Linha Sul é metrô (o feed diz 0)
+  // Recife: o feed não traz cores e o nome longo é o par de terminais (que o app mostra à parte)
+  METRO_CENTRO1: recife("Linha Centro - Camaragibe", "Recife - Camaragibe", "d62828"),
+  METRO_CENTRO2: recife("Linha Centro - Jaboatão", "Recife - Jaboatão", "e8760c"),
+  METRO_SUL: recife("Linha Sul", "Recife - Cajueiro Seco", "7b2cbf"),
+  VLT_CABO: recife("VLT Cabo", "Cabo - Cajueiro Seco", "1d70b8"),
+  VLT_CURADO: recife("VLT Curado", "Curado - Cajueiro Seco", "2f9e4f"),
 };
+
+function recife(routeLongName: string, routeDesc: string, routeColor: string) {
+  return { routeLongName, routeDesc, routeColor, routeTextColor: "FFFFFF" };
+}
 
 export type StopCorrection = {
   city: City;

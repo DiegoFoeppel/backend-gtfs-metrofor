@@ -11,6 +11,7 @@
     "test:watch": "vitest",
     "test:db": "cross-env RUN_DB_TESTS=1 vitest run",
     "export:sqlite": "tsx src/scripts/export-sqlite.ts",
+    "cut:gtfs-recife": "tsx src/scripts/cut-gtfs-recife.ts",
     "export:static-json": "tsx src/scripts/export-static-json.ts",
     "validate:reference": "tsx src/scripts/validate-reference.ts",
     "parity": "tsx src/scripts/parity.ts",
