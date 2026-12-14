@@ -12,34 +12,12 @@ import {
   type StaticStopTime,
   type StaticTrip,
 } from "./types.js";
+import { CITIES, CITY_DEFINITIONS, ROUTE_CITY } from "./cities.js";
 import { applyReference, ROUTE_OVERRIDES, type EnrichIssue, type StopCorrection } from "./enrich.js";
 import type { CityReference } from "./reference.js";
 import { validateStaticCityData } from "./validate.js";
 
 type Row = Record<string, string>;
-
-/**
- * Cidade de cada rota. O GTFS não traz isso (no banco é a coluna `routes.city_id`),
- * então fica aqui. Uma rota nova no feed sem entrada aqui faz o gerador falhar.
- */
-export const ROUTE_CITY: Record<string, City> = {
-  "1": "fortaleza",
-  "2": "fortaleza",
-  "3": "fortaleza",
-  "7": "fortaleza",
-  "4": "sobral",
-  "5": "sobral",
-  "6": "cariri",
-};
-
-/** Mesmo `city_id` do banco/API. */
-export const CITY_ID: Record<City, string> = {
-  fortaleza: "1",
-  sobral: "2",
-  cariri: "3",
-};
-
-export const CITIES = Object.keys(CITY_ID) as City[];
 
 /** "20260101" -> "2026-01-01" (já em ISO passa direto). */
 export const isoDate = (d: string) =>
@@ -140,7 +118,7 @@ export function buildStaticCitiesDetailed(dir: string, options: BuildOptions = {
   const tripsByCity = new Map<City, StaticTrip[]>(CITIES.map((c) => [c, []]));
   for (const t of tripsRows) {
     const city = ROUTE_CITY[t.route_id];
-    if (!city) throw new Error(`Rota ${t.route_id} (viagem ${t.trip_id}) sem cidade em ROUTE_CITY`);
+    if (!city) throw new Error(`Rota ${t.route_id} (viagem ${t.trip_id}) sem cidade em static/cities.ts`);
     const times = timesByTrip.get(t.trip_id);
     if (!times) throw new Error(`Viagem ${t.trip_id} sem stop_times`);
     times.sort((a, b) => a.seq - b.seq);
@@ -168,7 +146,7 @@ export function buildStaticCitiesDetailed(dir: string, options: BuildOptions = {
       .map((r) => ({
         routeId: r.route_id,
         agencyId: r.agency_id ?? "",
-        cityId: CITY_ID[city],
+        cityId: CITY_DEFINITIONS[city].cityId,
         routeShortName: orNull(r.route_short_name),
         routeLongName: r.route_long_name ?? "",
         routeDesc: r.route_desc ?? "",
@@ -184,7 +162,7 @@ export function buildStaticCitiesDetailed(dir: string, options: BuildOptions = {
     const data: StaticCityData = {
       schemaVersion: STATIC_SCHEMA_VERSION,
       city,
-      cityId: CITY_ID[city],
+      cityId: CITY_DEFINITIONS[city].cityId,
       feed,
       services,
       routes,

@@ -14,7 +14,8 @@ import path from "node:path";
 import { pathToFileURL } from "node:url";
 import pg from "pg";
 import { importGtfs } from "./import-gtfs.js";
-import { buildStaticCitiesDetailed, CITY_ID, ROUTE_CITY } from "../static/build.js";
+import { buildStaticCitiesDetailed } from "../static/build.js";
+import { CITY_DEFINITIONS, ROUTE_CITY } from "../static/cities.js";
 import { loadReferences } from "../static/reference.js";
 
 const TMP_DB = "gtfs_parity_tmp";
@@ -62,7 +63,7 @@ async function setUpDatabase(baseUrl: string, dir: string, refDir: string) {
     const result = await importGtfs(client, dir, SCHEMA);
     // GTFS não traz a cidade: mesmo mapa que o gerador dos JSON usa
     for (const [routeId, city] of Object.entries(ROUTE_CITY)) {
-      await client.query(`UPDATE ${SCHEMA}.routes SET city_id = $1 WHERE route_id = $2`, [CITY_ID[city], routeId]);
+      await client.query(`UPDATE ${SCHEMA}.routes SET city_id = $1 WHERE route_id = $2`, [CITY_DEFINITIONS[city].cityId, routeId]);
     }
     // mesmas correções que o gerador aplica (referência + overrides): API e JSON saem dos mesmos dados
     const { cities } = buildStaticCitiesDetailed(dir, { references: loadReferences(refDir) });

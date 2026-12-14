@@ -102,7 +102,7 @@ describe("buildStaticCities", () => {
       "trips.txt":
         "trip_id,trip_headsign,direction_id,block_id,shape_id,service_id,route_id\n9001,X,0,,,1,99\n",
     });
-    expect(() => buildStaticCities(dir)).toThrow(/Rota 99.*ROUTE_CITY/);
+    expect(() => buildStaticCities(dir)).toThrow(/Rota 99.*cities\.ts/);
   });
 
   it("falha com parada inexistente, horário ausente e arquivo faltando", () => {
