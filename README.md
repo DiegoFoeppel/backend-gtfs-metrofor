@@ -19,6 +19,8 @@ Projeto gtfs metrofor. Criar API com os dados das linhas de metrô do Ceará.
 - `GET /api/routes`: cada linha traz `stopCount`.
 - `GET /api/stops/:stopId/timetables`: grupos trazem `routeId`; `?routeId=` filtra
   (útil em paradas compartilhadas, inclusive com `directionId`).
+- Grade, próximas partidas e `GET /api/routes/:routeId/travel-time` só consideram os serviços
+  do dia (`calendar`); `?date=AAAA-MM-DD` escolhe outro dia (padrão: hoje).
 
 A posição é estimada pela grade programada: não reflete atrasos, e feriados
 (`calendar_dates`) ainda não são considerados.

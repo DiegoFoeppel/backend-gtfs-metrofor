@@ -42,7 +42,7 @@ npm run update:data          # download + import + export to dist/metrofor.db
 
 - GTFS times are `TEXT` and may exceed `24:00:00`; use the helpers in `src/db/queries.ts` rather than casting to `time`.
 - "Now" and "today" are computed in SQL in `America/Fortaleza`, independent of the server time zone.
-- `calendar_dates` (holidays) is not imported. Only `getTrips` filters by `calendar`; stop timetables and travel time ignore service days.
+- `calendar_dates` (holidays) is not imported. Trips, stop timetables and travel time filter by `calendar` (`runsOn` in `src/db/queries.ts`); timetables and travel time accept `?date=YYYY-MM-DD` (default: today). The static-mode queries in the frontend mirror this.
 - Some stops serve more than one route (stop 56 in Sobral serves routes 4 and 5).
 - In a single-table `db.select()`, Drizzle renders column references without the table name. A correlated subquery must spell out `gtfs_metrofor.routes.route_id`.
 - Unit tests mock `db.select` (with `selectChain` from `src/test/helpers.ts`) and `db.execute`; `src/test/setup.ts` points `DATABASE_URL` at a dead address. A new query that uses another builder method needs it added to `selectChain`.

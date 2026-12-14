@@ -7,6 +7,7 @@ import {
   getStops,
   getTravelTime,
   getTrips,
+  isIsoDate,
 } from "../db/queries.js";
 
 export const getCheck = (req: Request, res: Response) => {
@@ -124,6 +125,11 @@ export const getRouteTravelTime = async (req: Request, res: Response) => {
     const directionId =
       req.query.directionId === undefined ? null : Number(req.query.directionId);
 
+    const date = req.query.date === undefined ? null : String(req.query.date);
+
+    if (date !== null && !isIsoDate(date)) {
+      return res.status(400).json({ error: "date must be YYYY-MM-DD" });
+    }
     if (!from || !to) {
       return res.status(400).json({ error: "from and to are required" });
     }
@@ -134,7 +140,7 @@ export const getRouteTravelTime = async (req: Request, res: Response) => {
       return res.status(400).json({ error: "directionId must be an integer" });
     }
 
-    const result = await getTravelTime(routeId, from, to, directionId);
+    const result = await getTravelTime(routeId, from, to, directionId, date);
 
     if (!result || result.trips === 0) {
       return res.status(404).json({

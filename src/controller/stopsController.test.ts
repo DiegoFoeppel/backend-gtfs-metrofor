@@ -94,6 +94,15 @@ describe("GET /api/stops/:stopId/timetables", () => {
     expect(select).not.toHaveBeenCalled();
   });
 
+  it("responde 400 para data inválida", async () => {
+    const select = mockSelect([stop]);
+    for (const date of ["ontem", "2026-02-30", "2026-13-01"]) {
+      const res = await request(app).get(`/api/stops/14/timetables?date=${date}`);
+      expect(res.status).toBe(400);
+    }
+    expect(select).not.toHaveBeenCalled();
+  });
+
   it("responde 404 quando a estação não existe e não consulta horários", async () => {
     mockSelect([]);
     const execute = mockExecute([]);

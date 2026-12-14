@@ -2,7 +2,7 @@ import { type Request, type Response } from "express";
 import { eq, sql } from "drizzle-orm";
 import { db } from "../db/index.js";
 import { stops } from "../db/schema/stops.js";
-import { minutesOfDay, nowMinutesFortaleza } from "../db/queries.js";
+import { isIsoDate, minutesOfDay, nowMinutesFortaleza, runsOn } from "../db/queries.js";
 
 export const getStops = async (_req: Request, res: Response) => {
   try {
@@ -46,6 +46,12 @@ export const getStopTimetables = async (req: Request, res: Response) => {
       return res.status(400).json({ error: "directionId must be an integer" });
     }
 
+    // dia consultado (padrão: hoje em Fortaleza)
+    const date = req.query.date === undefined ? null : String(req.query.date);
+    if (date !== null && !isIsoDate(date)) {
+      return res.status(400).json({ error: "date must be YYYY-MM-DD" });
+    }
+
     // paradas compartilhadas (ex.: Sobral) atendem mais de uma linha
     const routeFilter = req.query.routeId
       ? sql`AND t.route_id = ${String(req.query.routeId)}`
@@ -73,6 +79,7 @@ export const getStopTimetables = async (req: Request, res: Response) => {
         JOIN gtfs_metrofor.trips t ON t.trip_id = st.trip_id
         WHERE st.stop_id = ${stopId}
           ${routeFilter}
+          AND ${runsOn(date)}
         GROUP BY t.route_id, t.trip_headsign, t.direction_id
         ORDER BY t.route_id, t.direction_id
       `);
@@ -87,6 +94,7 @@ export const getStopTimetables = async (req: Request, res: Response) => {
       WHERE st.stop_id = ${stopId}
         AND t.direction_id = ${direction}
         ${routeFilter}
+        AND ${runsOn(date)}
         AND ${minutesOfDay(sql`st.departure_time`)} >= ${nowMinutesFortaleza}
       ORDER BY st.departure_time
       LIMIT ${limit}
