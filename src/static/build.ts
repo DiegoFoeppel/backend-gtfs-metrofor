@@ -154,7 +154,7 @@ export function buildStaticCitiesDetailed(dir: string, options: BuildOptions = {
         agencyId: r.agency_id ?? "",
         cityId: CITY_DEFINITIONS[city].cityId,
         routeShortName: orNull(r.route_short_name),
-        routeLongName: ROUTE_OVERRIDES[r.route_id]?.routeLongName ?? r.route_long_name ?? "",
+        routeLongName: ROUTE_OVERRIDES[r.route_id]?.routeLongName ?? r.route_long_name?.replace(/^Vlt\b/, "VLT") ?? "",
         routeDesc: ROUTE_OVERRIDES[r.route_id]?.routeDesc ?? r.route_desc ?? "",
         routeType: ROUTE_OVERRIDES[r.route_id]?.routeType ?? Number(r.route_type),
         routeUrl: r.route_url ?? "",
