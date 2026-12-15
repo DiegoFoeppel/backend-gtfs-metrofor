@@ -138,11 +138,16 @@ export function buildItdp(lines: ItdpFeature[], stations: ItdpFeature[]): ItdpDa
   }
 
   for (const f of lines) {
-    cityOf(f)?.lines.push({
-      name: text(f, "Corredor"),
-      ...item(f),
-      coordinates: coordinates<Position[]>(f, "LineString"),
-    });
+    const city = cityOf(f);
+    if (!city) continue;
+    // um corredor em várias partes vira um trecho por parte
+    const parts =
+      f.geometry.type === "MultiLineString"
+        ? coordinates<Position[][]>(f, "MultiLineString")
+        : [coordinates<Position[]>(f, "LineString")];
+    for (const part of parts) {
+      city.lines.push({ name: text(f, "Corredor"), ...item(f), coordinates: part });
+    }
   }
   for (const f of stations) {
     cityOf(f)?.stations.push({

@@ -19,6 +19,7 @@ npm run download:gtfs        # feed zip -> data/gtfs_metrofor/ (the feed is vers
 npm run import:gtfs -- --dir data/gtfs_metrofor [--dry-run]
 npm run export:sqlite -- --out ../metrofor-gtfs/assets/metrofor.db
 npm run export:static-json   # feed .txt + data/reference -> ../frontend-gtfs-metrofor/public/data/*.json (no database; --no-reference for the raw feed)
+npm run convert:itdp -- --in <TMA_2025.kml>   # ITDP KML -> data/itdp/*.geojson (cities without GTFS)
 npm run validate:reference   # super check: feed stops vs data/reference/*.geojson (station name/position, line shape, order along the line); report only, --strict exits 1
 npm run parity               # SQL x static-mode parity: throwaway DB + API on :3002 + frontend `test:parity`; cleans up after (needs a local Postgres in DATABASE_URL)
 npm run update:data          # download + import + export to dist/metrofor.db
