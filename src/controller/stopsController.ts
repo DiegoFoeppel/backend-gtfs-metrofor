@@ -67,6 +67,10 @@ export const getStopTimetables = async (req: Request, res: Response) => {
         .json({ error: "couldnt find stop with the provided stopId" });
     }
 
+    // só partidas: a parada final de cada viagem é chegada
+    const departs = sql`AND EXISTS (SELECT 1 FROM gtfs_metrofor.stop_times later
+      WHERE later.trip_id = st.trip_id AND later.stop_sequence > st.stop_sequence)`;
+
     // sem sentido: grade completa do dia, agrupada por sentido
     if (direction === null) {
       const result = await db.execute(sql`
@@ -79,6 +83,7 @@ export const getStopTimetables = async (req: Request, res: Response) => {
         JOIN gtfs_metrofor.trips t ON t.trip_id = st.trip_id
         WHERE st.stop_id = ${stopId}
           ${routeFilter}
+          ${departs}
           AND ${runsOn(date)}
         GROUP BY t.route_id, t.trip_headsign, t.direction_id
         ORDER BY t.route_id, t.direction_id
@@ -94,6 +99,7 @@ export const getStopTimetables = async (req: Request, res: Response) => {
       WHERE st.stop_id = ${stopId}
         AND t.direction_id = ${direction}
         ${routeFilter}
+        ${departs}
         AND ${runsOn(date)}
         AND ${minutesOfDay(sql`st.departure_time`)} >= ${nowMinutesFortaleza}
       ORDER BY st.departure_time
