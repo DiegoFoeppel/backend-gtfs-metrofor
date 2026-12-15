@@ -17,18 +17,21 @@ export type CityDefinition = {
   /** mesmo `city_id` do banco/API (Recife só existe no modo estático) */
   cityId: string;
   feed: FeedName;
+  /** `Cidade_n` da cidade nos dados do ITDP, que a deixam de fora (ver itdp.ts) */
+  itdpName: string;
   routeIds: readonly string[];
   /** ajuste do nome das paradas que o feed traz (sem referência para corrigir) */
   stopName?: (name: string) => string;
 };
 
 export const CITY_DEFINITIONS: Record<City, CityDefinition> = {
-  fortaleza: { cityId: "1", feed: "metrofor", routeIds: ["1", "2", "3", "7"] },
-  sobral: { cityId: "2", feed: "metrofor", routeIds: ["4", "5"] },
-  cariri: { cityId: "3", feed: "metrofor", routeIds: ["6"] },
+  fortaleza: { cityId: "1", feed: "metrofor", itdpName: "Fortaleza", routeIds: ["1", "2", "3", "7"] },
+  sobral: { cityId: "2", feed: "metrofor", itdpName: "Sobral", routeIds: ["4", "5"] },
+  cariri: { cityId: "3", feed: "metrofor", itdpName: "Juazeiro do Norte", routeIds: ["6"] },
   recife: {
     cityId: "4",
     feed: "recife",
+    itdpName: "Recife",
     routeIds: ["METRO_CENTRO1", "METRO_CENTRO2", "METRO_SUL", "VLT_CABO", "VLT_CURADO"],
     stopName: (name) => name.replace(/^Estação\s+/i, ""),
   },

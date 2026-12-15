@@ -5,11 +5,13 @@
 // e posição das paradas com os GeoJSON de referência (ver src/static/enrich.ts); --no-reference
 // gera o feed puro. Feeds com shapes.txt geram também o traçado das linhas (--lines).
 // Formato em src/static/types.ts.
+// Gera também itdp.json, com as cidades sem GTFS (ver src/static/itdp.ts; --itdp muda a origem).
 import fs from "node:fs";
 import path from "node:path";
 import { pathToFileURL } from "node:url";
 import { writeStaticCities } from "../static/build.js";
 import { FEEDS, type FeedName } from "../static/cities.js";
+import { writeItdp } from "../static/itdp.js";
 import { loadReferences } from "../static/reference.js";
 import { writeLines } from "../static/shapes.js";
 
@@ -46,4 +48,9 @@ if (import.meta.url === pathToFileURL(process.argv[1] ?? "").href) {
     }
     for (const i of issues) console.log(`  [aviso] [${i.city}] parada ${i.stopId}: ${i.message}`);
   }
+
+  const itdp = writeItdp(path.resolve(arg("itdp", "data/itdp")), out);
+  console.log(
+    `\nITDP: ${itdp.cities.length} cidades sem GTFS em ${path.basename(itdp.file)} (${(itdp.bytes / 1024).toFixed(1)} kB)`,
+  );
 }

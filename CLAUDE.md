@@ -40,6 +40,8 @@ npm run update:data          # download + import + export to dist/metrofor.db
 
 - **Recife** exists only in static mode (no database). `data/gtfs_recife/` is the CBTU rail cut of the Grande Recife feed, rebuilt with `npm run cut:gtfs-recife -- --in <full feed folder>`; the full feed (~250 MB) is not versioned. `export:static-json` builds every feed and, when it has `shapes.txt`, also writes `src/data/<city>-lines.json` in the frontend. Names and colors the feed lacks are in `ROUTE_OVERRIDES` (`enrich.ts`) and `cities.ts`.
 
+- **Cities without GTFS** (ITDP, static only, no timetables): `src/static/itdp.ts` builds the single overview file `public/data/itdp.json` from `data/itdp/*.geojson`, with its own format and `ITDP_SCHEMA_VERSION`. One source per city: a GTFS city is excluded via `itdpName` in `cities.ts`, never merged with ITDP data.
+
 ## Things that are easy to get wrong
 
 - GTFS times are `TEXT` and may exceed `24:00:00`; use the helpers in `src/db/queries.ts` rather than casting to `time`.

@@ -35,3 +35,5 @@ data/*
 # recorte (só CBTU) do feed do Grande Recife; o feed completo não é versionado
 !data/gtfs_recife/
 !data/reference/
+# recorte (trem, metrô, VLT, monotrilho) do mapa do ITDP, para as cidades sem GTFS
+!data/itdp/

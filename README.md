@@ -78,3 +78,9 @@ O recorte de metrô e VLT da CBTU fica em `data/gtfs_recife/`. Para atualizar a 
 npm run cut:gtfs-recife -- --in <pasta do feed completo>
 npm run export:static-json
 ```
+
+## Cidades sem GTFS (ITDP)
+
+`export:static-json` também gera `itdp.json`: linhas e estações, sem horários, das cidades que não têm feed, a partir do mapa de transporte de média e alta capacidade do [ITDP Brasil](https://itdpbrasil.org/infografico-transporte-de-media-e-alta-capacidade/) (MobiliDADOS 2025). As cidades com GTFS ficam de fora (`itdpName` em `src/static/cities.ts`).
+
+`data/itdp/` traz o recorte de trem, metrô, VLT e monotrilho do KML, sem BRT nem barca. As publicações do ITDP são CC BY-SA 3.0 BR; não encontramos licença declarada especificamente para os arquivos de dados.
